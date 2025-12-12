@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>商品溯源查询</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .search-section {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .search-section input {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+            margin-right: 10px;
+        }
+        .search-section button {
+            padding: 12px 30px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .search-section button:hover {
+            background-color: #0056b3;
+        }
+        .trace-result {
+            margin-top: 30px;
+        }
+        .trace-item {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            background-color: #fafafa;
+        }
+        .trace-item h3 {
+            color: #007bff;
+            margin-top: 0;
+        }
+        .trace-item p {
+            margin: 5px 0;
+            color: #555;
+        }
+        .trace-item .time {
+            color: #999;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>商品溯源查询</h1>
+        <div class="search-section">
+            <input type="text" id="traceId" placeholder="请输入溯源ID" required>
+            <button onclick="queryTrace()">查询</button>
+        </div>
+        <div id="traceResult" class="trace-result">
+            <!-- 查询结果将显示在这里 -->
+        </div>
+    </div>
+    <script>
+        function queryTrace() {
+            var traceId = document.getElementById('traceId').value;
+            if (!traceId) {
+                alert('请输入溯源ID');
+                return;
+            }
+            // 发送AJAX请求查询溯源记录
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/blockchain/trace/query?traceId=' + traceId, true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    var result = JSON.parse(xhr.responseText);
+                    displayResult(result);
+                }
+            };
+            xhr.send();
+        }
+        function displayResult(trace) {
+            var resultDiv = document.getElementById('traceResult');
+            if (!trace) {
+                resultDiv.innerHTML = '<p style="text-align: center; color: #dc3545;">未找到该溯源记录</p>';
+                return;
+            }
+            var html = '<div class="trace-item">';
+            html += '<h3>溯源信息</h3>';
+            html += '<p>溯源ID: ' + trace.trace_id + '</p>';
+            html += '<p>商品名称: ' + trace.goods.goods_name + '</p>';
+            html += '<p>记录类型: ' + trace.record_type + '</p>';
+            html += '<p>记录内容: ' + trace.record_content + '</p>';
+            html += '<p>操作人: ' + trace.operator + '</p>';
+            html += '<p>位置: ' + trace.location + '</p>';
+            html += '<p class="time">操作时间: ' + new Date(trace.operate_time).toLocaleString() + '</p>';
+            html += '<p>区块哈希: ' + trace.block_hash + '</p>';
+            html += '<p>数字签名: ' + trace.digital_signature + '</p>';
+            html += '</div>';
+            resultDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
