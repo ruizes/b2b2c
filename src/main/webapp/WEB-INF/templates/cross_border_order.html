@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>跨境订单管理</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .order-list {
+            margin-top: 30px;
+        }
+        .order-item {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            background-color: #fafafa;
+        }
+        .order-item h3 {
+            color: #007bff;
+            margin-top: 0;
+        }
+        .order-item p {
+            margin: 5px 0;
+            color: #555;
+        }
+        .order-item .status {
+            font-weight: bold;
+            color: #28a745;
+        }
+        .order-item .status.pending {
+            color: #ffc107;
+        }
+        .order-item .status.rejected {
+            color: #dc3545;
+        }
+        .action-buttons {
+            margin-top: 15px;
+        }
+        .action-buttons button {
+            padding: 8px 20px;
+            font-size: 14px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-audit {
+            background-color: #28a745;
+            color: #fff;
+        }
+        .btn-audit:hover {
+            background-color: #218838;
+        }
+        .btn-declare {
+            background-color: #007bff;
+            color: #fff;
+        }
+        .btn-declare:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>跨境订单管理</h1>
+        <div id="orderList" class="order-list">
+            <!-- 订单列表将显示在这里 -->
+        </div>
+    </div>
+    <script>
+        function loadOrders() {
+            // 发送AJAX请求加载跨境订单
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/crossborder/order/list', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    var orders = JSON.parse(xhr.responseText);
+                    displayOrders(orders);
+                }
+            };
+            xhr.send();
+        }
+        function displayOrders(orders) {
+            var listDiv = document.getElementById('orderList');
+            if (orders.length == 0) {
+                listDiv.innerHTML = '<p style="text-align: center; color: #999;">暂无跨境订单</p>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < orders.length; i++) {
+                var order = orders[i];
+                html += '<div class="order-item">';
+                html += '<h3>订单号: ' + order.order.order_id + '</h3>';
+                html += '<p>币种: ' + order.currency_type + '</p>';
+                html += '<p>原金额: ' + order.original_amount + '</p>';
+                html += '<p>转换后金额: ' + order.converted_amount + '</p>';
+                html += '<p>审核状态: <span class="status ' + order.audit_status + '">' + order.audit_status + '</span></p>';
+                html += '<p>清关状态: ' + order.customs_clearance_status + '</p>';
+                html += '<p>报关单编号: ' + (order.declaration_no || '未生成') + '</p>';
+                html += '<div class="action-buttons">';
+                if (order.audit_status == 'pending') {
+                    html += '<button class="btn-audit" onclick="auditOrder(' + order.id + ', \'approved\')">审核通过</button>';
+                    html += '<button class="btn-audit" onclick="auditOrder(' + order.id + ', \'rejected\')">审核拒绝</button>';
+                }
+                if (!order.declaration_no) {
+                    html += '<button class="btn-declare" onclick="generateDeclaration(' + order.id + ')">生成报关单</button>';
+                }
+                html += '</div>';
+                html += '</div>';
+            }
+            listDiv.innerHTML = html;
+        }
+        function auditOrder(orderId, status) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/crossborder/order/audit', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    loadOrders();
+                }
+            };
+            xhr.send(JSON.stringify({orderId: orderId, status: status, auditor: 'admin'}));
+        }
+        function generateDeclaration(orderId) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/crossborder/order/generateDeclaration', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    loadOrders();
+                }
+            };
+            xhr.send(JSON.stringify({orderId: orderId}));
+        }
+        // 页面加载时加载订单
+        window.onload = loadOrders;
+    </script>
+</body>
+</html>
